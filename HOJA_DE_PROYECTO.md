@@ -1,6 +1,6 @@
 # Pop!Pads — Hoja de proyecto
 
-**Versión actual:** v1.17 (19-11-2026) · https://sampledhead-dot.github.io/poppads/
+**Versión actual:** 26.12.0 (01-12-2026, versión común de Sampled Head)
 
 ## Descripción
 Sampler y looper para niños, con estética hip hop infantil (iconos con carita, colores vivos, contornos gruesos).
@@ -63,6 +63,7 @@ Un solo archivo `index.html` (HTML + CSS + JS, iconos SVG generados en código),
 - Pads casi cuadrados: `#pads` tiene altura máxima `(ancho − 20 px) / 0,92`; lo que sobra en móviles alargados va a las pistas del looper (de 30 a 50 px de alto, más fáciles de tocar).
 
 ## Historial
+- **26.12.0** (01-12-2026): **versión común de Sampled Head.** Todas las apps (web, escritorio, plataforma, Android y portal) llevan el mismo número AA.MM.N y avanza en todas con cada entrega (`SH-apps/scripts/version.py --next`). Los plugins VST y MPC siguen con su número.
 - **v1.17** (19-11-2026): botón 💾 «Mis canciones» (también en la pantalla de inicio): guardar varias canciones (sonidos, ritmo y mezcla) con un animalito y nombre, abrirlas, cambiarles el nombre y borrarlas; 🔴 «Grabar lo que suena» (todo lo que sale por el máster con efectos, sin el click; barra roja con el tiempo y ■ Parar; se quita el silencio del principio y del final; se guardan las 20 últimas); 📤 compartir (móvil) o guardar el WAV y la canción (.poppads) y 📥 abrir un .poppads de otro móvil u ordenador. Se quita la conexión con las otras apps (1.16): Pop!Pads es independiente.
 - 1.16 (19-11-2026, retirada en 1.17): conexión con las otras apps de Sampled Head.
 - **v1.15** (19-11-2026): bajo monofónico que suena mientras se pulsa (también en el looper); mezclador más bajo por defecto (70 % / máster 80 %) para que no sature; la cabecera ya no queda bajo la barra de estado; pads casi cuadrados y pistas del looper más altas.
