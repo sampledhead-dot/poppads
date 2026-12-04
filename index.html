@@ -325,7 +325,7 @@ body.recording #bsong{background:#ff4d6d;border-color:#fff}
  <button id="s1">🎤 ¡EMPEZAR!</button>
  <button id="s2">🥁 Probar con sonidos</button>
  <button id="s3">💾 Mis canciones</button>
- <p style="opacity:.7;font-size:12px" id="ver">v26.12.23</p>
+ <p style="opacity:.7;font-size:12px" id="ver">v26.12.24</p>
  <p>Mantén un pad vacío pulsado para grabar tu voz. ¡Suéltalo para parar!</p>
 </div>
 <div id="songs"><div class="box" id="songsb"></div></div>
@@ -335,7 +335,7 @@ body.recording #bsong{background:#ff4d6d;border-color:#fff}
 
 <script>
 /* ---------- informe de error (.txt) ---------- */
-const APP_VERSION='26.12.23';
+const APP_VERSION='26.12.24';
 const RPT={log:[],steps:[],stage:'inicio',err:null,file:null,auto:0};
 (function(){for(const k of ['log','info','warn','error']){const o=console[k].bind(console);console[k]=(...a)=>{try{RPT.log.push(new Date().toISOString().slice(11,23)+' ['+k+'] '+a.map(v=>typeof v==='string'?v:(v&&v.stack)||(()=>{try{return JSON.stringify(v)}catch(e){return String(v)}})()).join(' '));if(RPT.log.length>300)RPT.log.shift()}catch(e){}o(...a)}}})();
 function step(m){RPT.stage=m;RPT.steps.push(new Date().toISOString().slice(11,19)+'  '+m);if(RPT.steps.length>200)RPT.steps.shift();console.info('[paso] '+m)}
