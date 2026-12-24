@@ -325,7 +325,7 @@ body.recording #bsong{background:#ff4d6d;border-color:#fff}
  <button id="s1">🎤 ¡EMPEZAR!</button>
  <button id="s2">🥁 Probar con sonidos</button>
  <button id="s3">💾 Mis canciones</button>
- <p style="opacity:.7;font-size:12px" id="ver">v26.12.94</p>
+ <p style="opacity:.7;font-size:12px" id="ver">v26.12.95</p>
  <p>Mantén un pad vacío pulsado para grabar tu voz. ¡Suéltalo para parar!</p>
 </div>
 <div id="songs"><div class="box" id="songsb"></div></div>
@@ -333,9 +333,43 @@ body.recording #bsong{background:#ff4d6d;border-color:#fff}
 <input type="file" id="songin" accept=".poppads,application/octet-stream" hidden>
 <div id="toast"></div>
 
+<!-- sh-audio -->
+<script>
+/* sh-audio.js — abrir el audio sin cortes en el móvil, igual en todas las apps de Sampled Head (v1.0.0, 24-12-2026).
+ * Se edita SOLO en SH-apps/sh-core; `node sh-core/sync.js` lo mete en el index.html de cada app, entre las marcas «sh-audio».
+ * La web calcula el sonido de 128 en 128 muestras y el móvil no siempre llega a tiempo. Aquí se piden bloques más grandes (Chrome 152 o
+ * posterior; los demás lo ignoran), se cuentan los cortes de verdad y, si los hay, la próxima vez se abre con más margen. En el ordenador no cambia nada. */
+(function (G) {
+  'use strict';
+  if (G.SHAudio) return;
+  const UA = navigator.userAgent, MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA)), KEY = 'sh.audio';
+  // de menos a más margen: latencia pedida (s) y muestras por bloque
+  const LV = [['interactive', 512], [0.06, 512], [0.12, 1024], [0.2, 1024]];
+  let ctx = null, lv = 0, base = 0, max = 1024, t0 = 0, last = 0, n = 0, ms = 0, seen = [], up = 0, ck = null;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }, keep = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* sin almacenamiento: se queda el ajuste de serie */ } };
+  /* o: {live: true} si se toca con los dedos (pads, teclado, micro): menos margen de salida · latencyHint: el del ordenador · sampleRate · block: bloque más grande que admite la app */
+  function create(o) {
+    o = o || {}; const AC = G.AudioContext || G.webkitAudioContext; if (!AC) throw new Error('Este navegador no tiene Web Audio'); const q = {}; if (o.sampleRate) q.sampleRate = o.sampleRate;
+    if (!MOBILE) { if (o.latencyHint != null) q.latencyHint = o.latencyHint; try { return watch(new AC(q)); } catch (e) { return watch(new AC(o.sampleRate ? { sampleRate: o.sampleRate } : undefined)); } }
+    base = o.live ? 0 : 1; max = o.block || 1024; const s = load(); lv = Math.min(LV.length - 1, Math.max(base, s.lv | 0)); let c; const L = LV[lv];
+    try { c = new AC(Object.assign({}, q, { latencyHint: L[0], renderSizeHint: Math.min(max, L[1]) })); } catch (e) { try { c = new AC(Object.assign({}, q, { latencyHint: o.latencyHint == null ? 'interactive' : o.latencyHint })); } catch (e2) { c = o.sampleRate ? new AC({ sampleRate: o.sampleRate }) : new AC(); } } return watch(c);
+  }
+  function watch(c) { ctx = c; t0 = 0; last = 0; if (!ck) ck = setInterval(look, 1000); return c; }
+  function look() {
+    if (!ctx || ctx.state !== 'running' || document.hidden) { t0 = 0; return; } const p = ctx.playbackStats, now = performance.now(); if (!p || p.underrunEvents == null) return; const d = p.underrunEvents - last; last = p.underrunEvents; if (!t0) { t0 = now; return; } if (now - t0 < 3000 || d <= 0) return;   // al arrancar siempre hay alguno
+    n += d; ms = p.underrunDuration * 1000; seen.push([now, d]); while (seen.length && now - seen[0][0] > 15000) seen.shift(); if (!MOBILE || up || seen.reduce((a, x) => a + x[1], 0) < 4) return; if (lv < LV.length - 1) { up = 1; keep({ lv: lv + 1 }); console.warn('[audio] ' + n + ' cortes: la próxima vez se abre con más margen'); }
+  }
+  // una línea para el informe
+  const line = () => { if (!ctx) return 'Audio: sin abrir'; const p = ctx.playbackStats; return 'Audio: ' + ctx.sampleRate + ' Hz, ' + ctx.state + ', bloques de ' + (ctx.renderQuantumSize || 128) + ', latencia ' + Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000) + ' ms' + (MOBILE ? ', margen ' + (lv + 1) + ' de ' + LV.length : '') + ' · cortes: ' + (p && p.underrunEvents != null ? n + ' (' + Math.round(ms) + ' ms)' : 'este navegador no los cuenta') + (up ? ' · la próxima vez, más margen' : ''); };
+  G.SHAudio = { version: '1.0.0', create, watch, line, MOBILE, block: c => (c && c.renderQuantumSize) || 128,
+    // lo que Chrome alarga cada vuelta de un eco con realimentación (un bloque): hay que restárselo al retardo para que las repeticiones caigan a tempo
+    lag: c => ((c && c.renderQuantumSize) || 128) / c.sampleRate, reset: () => keep({ lv: 0 }) };
+})(window);
+</script>
+<!-- /sh-audio -->
 <script>
 /* ---------- informe de error (.txt) ---------- */
-const APP_VERSION='26.12.94';
+const APP_VERSION='26.12.95';
 const RPT={log:[],steps:[],stage:'inicio',err:null,file:null,auto:0};
 (function(){for(const k of ['log','info','warn','error']){const o=console[k].bind(console);console[k]=(...a)=>{try{RPT.log.push(new Date().toISOString().slice(11,23)+' ['+k+'] '+a.map(v=>typeof v==='string'?v:(v&&v.stack)||(()=>{try{return JSON.stringify(v)}catch(e){return String(v)}})()).join(' '));if(RPT.log.length>300)RPT.log.shift()}catch(e){}o(...a)}}})();
 function step(m){RPT.stage=m;RPT.steps.push(new Date().toISOString().slice(11,19)+'  '+m);if(RPT.steps.length>200)RPT.steps.shift();console.info('[paso] '+m)}
@@ -345,7 +379,7 @@ function buildReport(){const n=navigator,sc=screen||{},pm=performance&&performan
  L.push('','Navegador/UA: '+n.userAgent,'Plataforma: '+((n.userAgentData&&n.userAgentData.platform)||n.platform||'?'),'Núcleos: '+(n.hardwareConcurrency||'?')+' · RAM aprox: '+(n.deviceMemory?n.deviceMemory+' GB':'no disponible'),
   'Pantalla: '+sc.width+'x'+sc.height+' @'+(window.devicePixelRatio||1)+'x · ventana '+innerWidth+'x'+innerHeight,'URL: '+location.href.split('?')[0]+' · protocolo '+location.protocol,
   'Contexto seguro: '+window.isSecureContext+' · COOP/COEP: '+window.crossOriginIsolated+' · WebGPU: '+('gpu' in n),'Memoria JS: '+(pm?Math.round(pm.usedJSHeapSize/1048576)+' / '+Math.round(pm.jsHeapSizeLimit/1048576)+' MB':'no disponible'),
-  'Audio: '+(typeof ctx!=='undefined'&&ctx?ctx.sampleRate+' Hz, '+ctx.state+', latencia base '+Math.round((ctx.baseLatency||0)*1000)+' ms':'sin crear'),'',
+  window.SHAudio?SHAudio.line():'','Audio: '+(typeof ctx!=='undefined'&&ctx?ctx.sampleRate+' Hz, '+ctx.state+', latencia base '+Math.round((ctx.baseLatency||0)*1000)+' ms':'sin crear'),'',
   'Opciones: '+(()=>{try{return JSON.stringify({bank,editMode,teclado:KBST,micro:micReady,rapido:FAST,ajusteLatencia:Math.round(LAT*1000),looper:{pistas:LP.tr.map(t=>t.length),compases:LP.n,bpm:Math.round(LP.bpm),estado:LP.st,swing:LP.sw},padsConSonido:pads.filter(p=>p.buf&&!p.kb).length,mezclador:{abierto:VIEW.mix,volumen:MIX.v.map(v=>Math.round(v*100)),silencio:MIX.m,solo:MIX.s,master:Math.round(MIX.mv*100)},efectos:FX.st.map((S,m)=>FXD[m].n+(S.down?' on':' off')+(S.pin?' 📌':'')),repetirDisponible:AU.repOk})}catch(e){return '?'}})(),
   'Archivo: '+(RPT.file?RPT.file.name+' · '+RPT.file.size+' bytes · '+RPT.file.type:'(ninguno; nunca se incluye el contenido)'),
   'Resultado parcial: '+(()=>{try{return 'pads grabados '+pads.filter(p=>p.buf&&!p.kb).length+', golpes en el looper '+LP.tr.reduce((a,t)=>a+t.length,0)}catch(e){return '?'}})(),
@@ -567,7 +601,7 @@ function arm(btn,label,fn){if(btn._a){clearTimeout(btn._a);btn._a=0;btn.innerHTM
 function mkCtx(){
  if(ctx)return;
  const AC=window.AudioContext||window.webkitAudioContext;
- try{ctx=new AC({latencyHint:FAST?0:'interactive'})}catch(e){ctx=new AC()}
+ ctx=SHAudio.create({live:FAST,latencyHint:FAST?0:'interactive'});
  const clip=ctx.createWaveShaper(),cv=new Float32Array(2049);for(let k=0;k<cv.length;k++){const x=k/1024-1;cv[k]=1.5*x-.5*x*x*x}clip.curve=cv;clip.oversample='none';
  master=ctx.createGain();master.gain.value=.9;clipN=clip;clip.connect(ctx.destination);
  mixBuild();
@@ -606,7 +640,7 @@ function mixBuild(){
  /* eco estéreo de ida y vuelta, con agudos más suaves en cada repetición */
  AU.dSend=g();AU.dSend.gain.value=0;const dIn=g(),mg=ctx.createChannelMerger(2),dOut=g();dOut.gain.value=.75;
  AU.dL=ctx.createDelay(2);AU.dR=ctx.createDelay(2);AU.dFbL=g();AU.dFbR=g();const lL=ctx.createBiquadFilter(),lR=ctx.createBiquadFilter();
- lL.type=lR.type='lowpass';lL.frequency.value=lR.frequency.value=3600;AU.dFbL.gain.value=AU.dFbR.gain.value=.4;AU.dL.delayTime.value=AU.dR.delayTime.value=.3;
+ lL.type=lR.type='lowpass';lL.frequency.value=lR.frequency.value=3600;AU.dFbL.gain.value=AU.dFbR.gain.value=.4;AU.dL.delayTime.value=.3;AU.dR.delayTime.value=.3-SHAudio.lag(ctx);
  AU.hp.connect(AU.dSend);AU.dSend.connect(dIn);dIn.connect(AU.dL);AU.dL.connect(lL);lL.connect(AU.dFbL);AU.dFbL.connect(AU.dR);AU.dR.connect(lR);lR.connect(AU.dFbR);AU.dFbR.connect(AU.dL);
  AU.dL.connect(mg,0,0);AU.dR.connect(mg,0,1);mg.connect(dOut);dOut.connect(AU.mv);
  mixApply(true);
@@ -700,7 +734,7 @@ function fxSend(){
  if(!ctx||!AU.mv)return;const t=ctx.currentTime,d=FX.st.map(S=>S.down),set=(p,v,tc)=>p.setTargetAtTime(v,t,tc);
  if(d[0]){const v=fxVals(0);set(AU.lp.frequency,v.lp,.012);set(AU.hp.frequency,v.hp,.012);set(AU.lp.Q,v.q,.012);set(AU.hp.Q,v.q*.6,.012)}
  else{set(AU.lp.frequency,20000,.02);set(AU.hp.frequency,20,.02);set(AU.lp.Q,.7,.02);set(AU.hp.Q,.7,.02)}
- if(d[1]){const v=fxVals(1);set(AU.dL.delayTime,v.t,.12);set(AU.dR.delayTime,v.t,.12);set(AU.dFbL.gain,v.fb,.05);set(AU.dFbR.gain,v.fb,.05);set(AU.dSend.gain,v.a,.02)}
+ if(d[1]){const v=fxVals(1);set(AU.dL.delayTime,v.t,.12);set(AU.dR.delayTime,Math.max(0,v.t-SHAudio.lag(ctx)),.12);set(AU.dFbL.gain,v.fb,.05);set(AU.dFbR.gain,v.fb,.05);set(AU.dSend.gain,v.a,.02)}
  else set(AU.dSend.gain,0,.05);   // el eco que ya sonaba se apaga solo, poco a poco
  if(AU.rep){if(d[2]){const v=fxVals(2);AU.rep.port.postMessage({L:v.L,g:v.g})}else AU.rep.port.postMessage({off:1})}
  set(AU.repDry.gain,d[2]&&AU.rep?0:1,.008);set(AU.repWet.gain,d[2]&&AU.rep?1:0,.008);
