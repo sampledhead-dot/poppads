@@ -205,7 +205,7 @@ body:not(.mix):not([data-b="2"]) #looper{flex:1 1 auto}
 .ed-toggle{font-size:19px}
 
 /* v1.17: mis canciones y grabar lo que suena */
-#songs{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:12px}
+#songs{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:12px}
 #songs.on{display:flex}
 #songs .box{width:100%;max-width:420px;max-height:calc(100% - 20px);overflow:auto;border-radius:26px;border:4px solid #fff;background:linear-gradient(160deg,#06d6a0,#118ab2 60%,#3a0ca3);padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center}
 #songs h3{margin:0;font-size:24px}#songs h4{margin:6px 0 0;font-size:17px;text-align:left}#songs p{margin:0;font-size:14px;font-weight:700;opacity:.95}
@@ -236,7 +236,7 @@ body.recording #bsong{background:#ff4d6d;border-color:#fff}
 #start{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:linear-gradient(160deg,#3a0ca3,#7209b7 55%,#f72585)}
 #start .logo{font-size:52px;flex:none}
 #start button{width:min(320px,90%);height:78px;border-radius:26px;border:5px solid #fff;font-size:22px;box-shadow:0 7px 0 rgba(0,0,0,.3)}
-#s1{background:#22c55e}#s2{background:#ffd60a;color:#333}
+#s1{background:#22c55e}#s2{background:#ffd60a;color:#333}#s3{background:#ff4fa3}
 #start p{margin:0;font-size:14px;opacity:.9;max-width:300px}
 #toast{position:fixed;left:50%;bottom:calc(30% + 10px);transform:translateX(-50%) scale(.8);background:#fff;color:#3a0ca3;padding:12px 18px;border-radius:20px;font-size:16px;opacity:0;pointer-events:none;transition:.2s;z-index:60;text-align:center;max-width:90%}
 #toast.show{opacity:1;transform:translateX(-50%) scale(1)}
@@ -325,7 +325,7 @@ body.recording #bsong{background:#ff4d6d;border-color:#fff}
  <button id="s1">🎤 ¡EMPEZAR!</button>
  <button id="s2">🥁 Probar con sonidos</button>
  <button id="s3">💾 Mis canciones</button>
- <p style="opacity:.7;font-size:12px" id="ver">v26.12.93</p>
+ <p style="opacity:.7;font-size:12px" id="ver">v26.12.94</p>
  <p>Mantén un pad vacío pulsado para grabar tu voz. ¡Suéltalo para parar!</p>
 </div>
 <div id="songs"><div class="box" id="songsb"></div></div>
@@ -335,7 +335,7 @@ body.recording #bsong{background:#ff4d6d;border-color:#fff}
 
 <script>
 /* ---------- informe de error (.txt) ---------- */
-const APP_VERSION='26.12.93';
+const APP_VERSION='26.12.94';
 const RPT={log:[],steps:[],stage:'inicio',err:null,file:null,auto:0};
 (function(){for(const k of ['log','info','warn','error']){const o=console[k].bind(console);console[k]=(...a)=>{try{RPT.log.push(new Date().toISOString().slice(11,23)+' ['+k+'] '+a.map(v=>typeof v==='string'?v:(v&&v.stack)||(()=>{try{return JSON.stringify(v)}catch(e){return String(v)}})()).join(' '));if(RPT.log.length>300)RPT.log.shift()}catch(e){}o(...a)}}})();
 function step(m){RPT.stage=m;RPT.steps.push(new Date().toISOString().slice(11,19)+'  '+m);if(RPT.steps.length>200)RPT.steps.shift();console.info('[paso] '+m)}
@@ -1311,6 +1311,7 @@ step('App iniciada v'+APP_VERSION);
 loadSession();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<script src="sh-cloud.js"></script>
 <script>
 /* ---------- v1.17: Mis canciones, grabar lo que suena, guardar y compartir ----------
    Canciones: copia completa de la sesión (sonidos, ritmo, mezcla) en IndexedDB «poppads-canciones».
@@ -1318,7 +1319,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventLis
    Archivo .poppads: «PPAD1» + largo del JSON + JSON + audio float32 (para pasar una canción a otro móvil u ordenador). */
 (function(){
 const EMO=['🐶','🐱','🦊','🐼','🐸','🦁','🐯','🐨','🐵','🦄','🐙','🐢','🐝','🦖','🐳','🦋'];
-const SG={db:null,rec:null,recT:null};
+const SG={rv:0,db:null,rec:null,recT:null};
 function sdb(){return new Promise((ok,ko)=>{if(SG.db)return ok(SG.db);const r=indexedDB.open('poppads-canciones',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('songs',{keyPath:'id'});r.result.createObjectStore('recs',{keyPath:'id'})};
  r.onsuccess=()=>{SG.db=r.result;ok(SG.db)};r.onerror=()=>ko(r.error)})}
@@ -1421,12 +1422,11 @@ function playRec(rec,btn){
 function close(){$('#songs').classList.remove('on');if(player){player.pause();player=null}}
 function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
 async function render(){
- const b=$('#songsb');if(!$('#songs').classList.contains('on'))return;b.innerHTML='';
+ const b=$('#songsb');if(!$('#songs').classList.contains('on'))return;const v=++SG.rv,songs=await all('songs'),recs=await all('recs');if(v!==SG.rv)return;b.innerHTML='';
  b.appendChild(el('h3',null,'💾 Mis canciones'));
  const live=SES.live&&$('#start').style.display==='none';
  if(live){const s=el('button','wb go','💾 Guardar mi canción');s.onclick=saveSong;b.appendChild(s)}
  const r=el('button','wb rec',SG.rec?'■ Parar de grabar':'🔴 Grabar lo que suena');r.onclick=()=>SG.rec?recStop():recStart();if(live||SG.rec)b.appendChild(r);
- const songs=await all('songs'),recs=await all('recs');
  b.appendChild(el('h4',null,'🎵 Canciones'));
  if(!songs.length)b.appendChild(el('p',null,'Aún no hay canciones. ¡Haz un ritmo y toca 💾!'));
  songs.forEach(sg=>{const it=el('div','it');it.appendChild(el('span','em',sg.em));
@@ -1444,6 +1444,7 @@ async function render(){
   const de=el('button',null,'🗑');de.onclick=()=>arm(de,'¿Borrar?',async()=>{await st('recs','readwrite',o=>o.delete(rc.id));render()});
   it.append(pl,sh,de);b.appendChild(it)});
  const im=el('button','wb','📥 Abrir una canción (.poppads)');im.onclick=()=>$('#songin').click();b.appendChild(im);
+ if(window.SH&&SH.cloud){const gd=el('button','wb','☁️ '+SH.cloud.label()+' (para mayores)');gd.onclick=()=>SH.cloud.sheet();b.appendChild(gd)}
  const ok=el('button','wb','✅ Listo');ok.onclick=close;b.appendChild(ok);
 }
 function open(){$('#songs').classList.add('on');render()}
@@ -1451,6 +1452,7 @@ $('#bsong').onclick=()=>{step('Mis canciones');open()};
 $('#s3').onclick=()=>{step('Mis canciones (inicio)');open()};
 $('#songs').addEventListener('click',e=>{if(e.target.id==='songs')close()});
 window.PP_SONGS={open,saveSong,recStart,recStop,all,packSong,unpackSong};
+if(window.SH&&SH.cloud){SH.cloud.start('poppads');let n=0;SH.cloud.on(x=>{if(x.last!==n){n=x.last;render()}})}
 })();
 </script>
 </body>
